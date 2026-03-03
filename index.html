@@ -382,13 +382,27 @@
             <button id="btn-reset" class="btn-custom" onclick="handleResetPassword()">ALTERAR SENHA 🚀</button>
         </div>
 
-        <!-- CONTAINER: VERIFICAÇÃO DE EMAIL -->
+        <!-- CONTAINER: VERIFICAÇÃO DE EMAIL E AÇÕES OOB -->
         <div id="verify-email-div">
             <h3 style="font-family: 'Russo One', sans-serif; color: white; margin-bottom: 20px; font-weight:normal;"
                 id="verify-text">AUTENTICANDO...</h3>
             <div id="verify-loader" class="loader mt-2" style="width: 40px; height: 40px; border-width: 5px;"></div>
             <button id="btn-home" class="btn-custom" style="display:none; margin-top: 25px;"
-                onclick="window.close()">VOLTAR AO APP 🎮</button>
+                onclick="window.close()">FECHAR PÁGINA 🎮</button>
+        </div>
+
+        <!-- CONTAINER: SOLICITAR MUDANÇA DE EMAIL (INDEPENDENTE DO APP) -->
+        <div id="request-change-email-div" style="display: none;">
+            <h3 style="font-family: 'Russo One', sans-serif; color: white; margin-bottom: 25px; font-weight:normal;">
+                SOLICITAR TROCA DE E-MAIL</h3>
+            <input type="email" id="req-old-email" class="form-control" placeholder="📧 E-mail Antigo (Atual)"
+                style="margin-bottom: 10px;">
+            <input type="password" id="req-password" class="form-control" placeholder="🔐 CÓDIGO/Senha Atual"
+                style="margin-bottom: 10px;" minlength="6">
+            <input type="email" id="req-new-email" class="form-control" placeholder="📧 Novo E-mail Desejado"
+                style="margin-bottom: 10px;">
+            <button id="btn-change-email" class="btn-custom" onclick="handleSendEmailChange()">SOLICITAR MUDANÇA
+                🚀</button>
         </div>
 
         <!-- CONTAINER: ERRO GERAL -->
@@ -419,8 +433,16 @@
 
         // Selecionar tela baseada no modo
         document.addEventListener('DOMContentLoaded', () => {
+
+            // Se for o modo independente de pedir mudança de email, não precisa de oobCode
+            if (mode === 'requestEmailChange') {
+                subtitleEl.innerText = "Preencha seus dados reais para provar ser o dono.";
+                document.getElementById('request-change-email-div').style.display = 'block';
+                return;
+            }
+
             if (!actionCode) {
-                showError("Nenhum código de segurança fornecido no link.");
+                showError("Nenhum código de segurança fornecido no link. Talvez você queira acessar ?mode=requestEmailChange");
                 return;
             }
 
@@ -429,6 +451,15 @@
                 document.getElementById('reset-pwd-div').style.display = 'block';
             } else if (mode === 'verifyEmail') {
                 subtitleEl.innerText = "Estamos confirmando seus dados...";
+                document.getElementById('verify-email-div').style.display = 'block';
+                handleVerifyEmail(actionCode);
+            } else if (mode === 'verifyAndChangeEmail') {
+                subtitleEl.innerText = "Confirmando troca de e-mail...";
+                document.getElementById('verify-email-div').style.display = 'block';
+                // A mesma chamada de API processa as confirmações de email do Firebase
+                handleVerifyEmail(actionCode);
+            } else if (mode === 'recoverEmail') {
+                subtitleEl.innerText = "Recuperando seu e-mail original...";
                 document.getElementById('verify-email-div').style.display = 'block';
                 handleVerifyEmail(actionCode);
             } else {
@@ -440,6 +471,7 @@
             subtitleEl.innerText = "";
             document.getElementById('reset-pwd-div').style.display = 'none';
             document.getElementById('verify-email-div').style.display = 'none';
+            document.getElementById('request-change-email-div').style.display = 'none';
             document.getElementById('error-div').style.display = 'block';
 
             statusEl.className = "message error";
@@ -530,7 +562,7 @@
                 document.getElementById('verify-text').style.color = "var(--success)";
                 document.getElementById('btn-home').style.display = 'inline-block';
                 subtitleEl.innerText = "";
-                showSuccess("Email confirmado com sucesso! Sua conta está 100% segura. Pode voltar ao jogo 🚀");
+                showSuccess("Email confirmado com sucesso! Sua conta está 100% segura. Pode fechar o site 🚀");
 
             } catch (error) {
                 document.getElementById('verify-loader').style.display = 'none';
@@ -539,6 +571,87 @@
                 } else {
                     showError("Erro: " + error.message);
                 }
+            }
+        }
+
+        // 3. Solicitar Troca de Email pelo Site
+        async function handleSendEmailChange() {
+            const oldEmail = document.getElementById('req-old-email').value;
+            const password = document.getElementById('req-password').value;
+            const newEmail = document.getElementById('req-new-email').value;
+            const btn = document.getElementById('btn-change-email');
+
+            if (!oldEmail || !newEmail || !password) {
+                statusEl.className = "message error";
+                statusEl.innerText = "Você precisa preencher todos os 3 campos!";
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<div class="loader"></div>';
+            statusEl.innerText = "Autenticando credenciais...";
+            statusEl.className = "message";
+
+            try {
+                // Passo 1: Autenticar para pegar o ID Token (O usuário tem que saber a própria senha)
+                const authRes = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FIREBASE_API_KEY}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: oldEmail,
+                        password: password,
+                        returnSecureToken: true
+                    })
+                });
+
+                const authData = await authRes.json();
+                if (!authRes.ok) {
+                    if (authData.error.message.includes("INVALID_LOGIN_CREDENTIALS")) {
+                        throw new Error("Senha ou e-mail atual incorreto(s).");
+                    }
+                    throw new Error(authData.error.message);
+                }
+
+                const idToken = authData.idToken;
+
+                statusEl.innerText = "Enviando solicitação...";
+
+                // Passo 2: Mandar o pedido de mudança de email via Firebase OOB Code
+                const oobRes = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=${FIREBASE_API_KEY}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        requestType: "VERIFY_AND_CHANGE_EMAIL",
+                        idToken: idToken,
+                        newEmail: newEmail
+                    })
+                });
+
+                const oobData = await oobRes.json();
+                if (!oobRes.ok) {
+                    if (oobData.error.message.includes("EMAIL_EXISTS")) {
+                        throw new Error("O Novo E-mail escolhido já está em uso por outra pessoa!");
+                    }
+                    throw new Error(oobData.error.message);
+                }
+
+                // SUCESSO!
+                document.getElementById('req-old-email').style.display = 'none';
+                document.getElementById('req-password').style.display = 'none';
+                document.getElementById('req-new-email').style.display = 'none';
+                btn.style.display = 'none';
+                subtitleEl.innerText = "";
+
+                document.querySelector('#request-change-email-div h3').innerText = "LINK ENVIADO! 📩";
+                document.querySelector('#request-change-email-div h3').style.color = "var(--success)";
+
+                showSuccess(`O link para confirmar a mudança foi enviado para o novo email (${newEmail}). Por favor, olhe sua caixa de entrada e seu spam!`);
+
+            } catch (error) {
+                btn.disabled = false;
+                btn.innerHTML = 'SOLICITAR MUDANÇA 🚀';
+                statusEl.className = "message error";
+                statusEl.innerText = error.message;
             }
         }
     </script>
