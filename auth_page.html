@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Among Us Mod Switcher - Autenticação</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Montserrat:wght@400;600;800&family=Russo+One&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --primary: #c51111;
+            /* Red impostor */
+            --secondary: #38fedc;
+            /* Cyan */
+            --tertiary: #f6f657;
+            /* Yellow */
+            --success: #74cc00;
+            /* Green */
+            --bg-dark: #05050A;
+            --bg-card: rgba(15, 15, 25, 0.7);
+            --border-glow: rgba(0, 212, 255, 0.3);
+            --text-main: #ffffff;
+            --text-muted: #a0a0cc;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Montserrat', sans-serif;
+            overflow-x: hidden;
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Fundo Animado e Premium */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background:
+                radial-gradient(circle at 15% 50%, rgba(197, 17, 17, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 85% 30%, rgba(56, 254, 220, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 50% 80%, rgba(116, 204, 0, 0.05) 0%, transparent 50%);
+            z-index: -2;
+            pointer-events: none;
+            animation: bgShift 20s ease-in-out infinite alternate;
+        }
+
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent url('https://www.transparenttextures.com/patterns/stardust.png') repeat;
+            opacity: 0.2;
+            z-index: -1;
+            pointer-events: none;
+            animation: animateBg 100s linear infinite;
+        }
+
+        @keyframes bgShift {
+            0% {
+                transform: scale(1);
+            }
+
+            100% {
+                transform: scale(1.1);
+            }
+        }
+
+        @keyframes animateBg {
+            0% {
+                background-position: 0 0;
+            }
+
+            100% {
+                background-position: 1000px 1000px;
+            }
+        }
+
+        /* Mini Crewmates */
+        .crewmates-floaters {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .mini-cm {
+            position: absolute;
+            opacity: 0.8;
+            filter: drop-shadow(0 10px 15px rgba(0, 0, 0, 0.5));
+            animation: floatCM 8s ease-in-out infinite;
+        }
+
+        .cm-red {
+            top: 15%;
+            left: 10%;
+            animation-duration: 7s;
+        }
+
+        .cm-cyan {
+            top: 30%;
+            right: 15%;
+            animation-duration: 9s;
+            animation-delay: 1s;
+        }
+
+        .cm-yellow {
+            bottom: 20%;
+            left: 20%;
+            animation-duration: 10s;
+            animation-delay: 2s;
+        }
+
+        @keyframes floatCM {
+
+            0%,
+            100% {
+                transform: translateY(0) rotate(-5deg);
+            }
+
+            50% {
+                transform: translateY(-30px) rotate(5deg);
+            }
+        }
+
+        /* Top Hero Elements */
+        .top-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(197, 17, 17, 0.15);
+            border: 1px solid var(--primary);
+            padding: 10px 25px;
+            border-radius: 50px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #ff4444;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            box-shadow: 0 0 20px rgba(197, 17, 17, 0.4);
+            animation: pulseBadge 2s infinite;
+            margin-bottom: 20px;
+            z-index: 10;
+        }
+
+        @keyframes pulseBadge {
+
+            0%,
+            100% {
+                box-shadow: 0 0 15px rgba(197, 17, 17, 0.4);
+            }
+
+            50% {
+                box-shadow: 0 0 30px rgba(197, 17, 17, 0.8);
+            }
+        }
+
+        .title-main {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 900;
+            background: linear-gradient(180deg, #ffffff 0%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 10px 0;
+            filter: drop-shadow(0 0 20px rgba(56, 254, 220, 0.4));
+            line-height: 1.1;
+            text-align: center;
+            z-index: 10;
+        }
+
+        /* Auth Card */
+        .auth-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(56, 254, 220, 0.3);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(56, 254, 220, 0.05);
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+            z-index: 10;
+            margin-top: 30px;
+        }
+
+        .auth-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--secondary), transparent);
+            animation: scanline 3s linear infinite;
+        }
+
+        @keyframes scanline {
+            0% {
+                transform: translateX(-100%);
+            }
+
+            100% {
+                transform: translateX(100%);
+            }
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        /* Inputs and Buttons */
+        .form-control {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            width: 100%;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .form-control:focus {
+            border-color: var(--secondary);
+            box-shadow: 0 0 15px rgba(56, 254, 220, 0.3);
+            background: rgba(0, 0, 0, 0.7);
+        }
+
+        .btn-custom {
+            background: transparent;
+            color: var(--secondary);
+            border: 1px solid var(--secondary);
+            padding: 15px 20px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 1rem;
+            font-family: 'Orbitron', sans-serif;
+            width: 100%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-custom:hover:not(:disabled) {
+            background: var(--secondary);
+            color: #000;
+            box-shadow: 0 0 20px rgba(56, 254, 220, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .btn-custom:disabled {
+            border-color: #555;
+            color: #555;
+            cursor: not-allowed;
+        }
+
+        /* Status Messages */
+        .message {
+            margin-top: 20px;
+            font-size: 0.95rem;
+            min-height: 20px;
+            font-weight: 600;
+        }
+
+        .success {
+            color: var(--success);
+            text-shadow: 0 0 10px rgba(116, 204, 0, 0.5);
+        }
+
+        .error {
+            color: var(--primary);
+            text-shadow: 0 0 10px rgba(197, 17, 17, 0.5);
+        }
+
+        .loader {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(56, 254, 220, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--secondary);
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        #reset-pwd-div,
+        #verify-email-div,
+        #error-div {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="stars"></div>
+
+    <div class="crewmates-floaters">
+        <!-- SVG Red Crewmate -->
+        <div class="mini-cm cm-red">
+            <svg width="80" height="100" viewBox="0 0 240 300" xmlns="http://www.w3.org/2000/svg">
+                <path d="M 25 100 L 25 210 A 20 20 0 0 0 45 230 L 70 230 L 70 80 L 45 80 A 20 20 0 0 0 25 100 Z"
+                    fill="#C51111" stroke="black" stroke-width="12" stroke-linejoin="round" />
+                <path
+                    d="M 70 80 L 70 260 A 20 20 0 0 0 90 280 L 110 280 A 20 20 0 0 0 130 260 L 130 230 L 170 230 L 170 260 A 20 20 0 0 0 190 280 L 210 280 A 20 20 0 0 0 230 260 L 230 80 A 80 70 0 0 0 70 80 Z"
+                    fill="#C51111" stroke="black" stroke-width="12" stroke-linejoin="round" />
+                <ellipse cx="170" cy="110" rx="60" ry="35" fill="#8DD7F7" stroke="black" stroke-width="12" />
+                <ellipse cx="155" cy="100" rx="35" ry="15" fill="white" opacity="0.3" />
+            </svg>
+        </div>
+        <!-- SVG Cyan Crewmate -->
+        <div class="mini-cm cm-cyan">
+            <svg width="90" height="110" viewBox="0 0 240 330" xmlns="http://www.w3.org/2000/svg">
+                <path d="M 25 130 L 25 240 A 20 20 0 0 0 45 260 L 70 260 L 70 110 L 45 110 A 20 20 0 0 0 25 130 Z"
+                    fill="#38FEDC" stroke="black" stroke-width="12" stroke-linejoin="round" />
+                <path
+                    d="M 70 110 L 70 290 A 20 20 0 0 0 90 310 L 110 310 A 20 20 0 0 0 130 290 L 130 260 L 170 260 L 170 290 A 20 20 0 0 0 190 310 L 210 310 A 20 20 0 0 0 230 290 L 230 110 A 80 70 0 0 0 70 110 Z"
+                    fill="#38FEDC" stroke="black" stroke-width="12" stroke-linejoin="round" />
+                <ellipse cx="170" cy="140" rx="60" ry="35" fill="#8DD7F7" stroke="black" stroke-width="12" />
+                <ellipse cx="155" cy="130" rx="35" ry="15" fill="white" opacity="0.4" />
+                <path d="M 80 90 Q 80 40 150 40 Q 220 40 220 90" fill="white" stroke="black" stroke-width="12"
+                    stroke-linecap="round" />
+                <ellipse cx="150" cy="55" rx="25" ry="20" fill="#FFD700" stroke="black" stroke-width="8" />
+                <ellipse cx="145" cy="50" rx="8" ry="5" fill="white" opacity="0.6" />
+            </svg>
+        </div>
+    </div>
+
+    <div class="top-badge"
+        style="border-color: var(--secondary); color: var(--secondary); background: rgba(56, 254, 220, 0.1);">
+        <span style="font-size: 1.2rem;">🔒</span> SEGURANÇA <span style="font-size: 1.2rem;">🔒</span>
+    </div>
+
+    <h1 class="title-main">MOD SWITCHER</h1>
+
+    <div class="auth-card">
+        <!-- Mensagens do Topo -->
+        <p class="subtitle" id="main-subtitle">Conectando ao núcleo de segurança espacial...</p>
+
+        <!-- CONTAINER: MUDANÇA DE SENHA -->
+        <div id="reset-pwd-div">
+            <h3 style="font-family: 'Russo One', sans-serif; color: white; margin-bottom: 25px; font-weight:normal;">
+                NOVA SENHA</h3>
+            <input type="password" id="new-password" class="form-control" placeholder="🔐 Digite a nova senha"
+                minlength="6">
+            <button id="btn-reset" class="btn-custom" onclick="handleResetPassword()">ALTERAR SENHA 🚀</button>
+        </div>
+
+        <!-- CONTAINER: VERIFICAÇÃO DE EMAIL -->
+        <div id="verify-email-div">
+            <h3 style="font-family: 'Russo One', sans-serif; color: white; margin-bottom: 20px; font-weight:normal;"
+                id="verify-text">AUTENTICANDO...</h3>
+            <div id="verify-loader" class="loader mt-2" style="width: 40px; height: 40px; border-width: 5px;"></div>
+            <button id="btn-home" class="btn-custom" style="display:none; margin-top: 25px;"
+                onclick="window.close()">VOLTAR AO APP 🎮</button>
+        </div>
+
+        <!-- CONTAINER: ERRO GERAL -->
+        <div id="error-div">
+            <h3
+                style="font-family: 'Russo One', sans-serif; color: var(--primary); margin-bottom: 15px; font-weight:normal;">
+                LINK EXPIRADO! ⚠️</h3>
+            <p style="color: var(--text-muted); font-size: 0.95rem;">O código de segurança não é mais válido. Solicite
+                um novo pelo aplicativo.</p>
+        </div>
+
+        <!-- MENSAGENS DE STATUS -->
+        <div id="status-message" class="message"></div>
+    </div>
+
+
+    <script>
+        // 🚨 INSIRA AQUI A SUA API KEY DO FIREBASE!
+        const FIREBASE_API_KEY = "AIzaSyC71tnshgSk9EZ1kiN3ybTTFphivRwyVUg";
+
+        // --- LÓGICA DE CAPTURA DE PARÂMETROS ---
+        const params = new URLSearchParams(window.location.search);
+        const mode = params.get('mode');
+        const actionCode = params.get('oobCode');
+
+        const subtitleEl = document.getElementById('main-subtitle');
+        const statusEl = document.getElementById('status-message');
+
+        // Selecionar tela baseada no modo
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!actionCode) {
+                showError("Nenhum código de segurança fornecido no link.");
+                return;
+            }
+
+            if (mode === 'resetPassword') {
+                subtitleEl.innerText = "Link validado! Digite sua nova senha abaixo.";
+                document.getElementById('reset-pwd-div').style.display = 'block';
+            } else if (mode === 'verifyEmail') {
+                subtitleEl.innerText = "Estamos confirmando seus dados...";
+                document.getElementById('verify-email-div').style.display = 'block';
+                handleVerifyEmail(actionCode);
+            } else {
+                showError("Ação não reconhecida ou suportada.");
+            }
+        });
+
+        function showError(msg) {
+            subtitleEl.innerText = "";
+            document.getElementById('reset-pwd-div').style.display = 'none';
+            document.getElementById('verify-email-div').style.display = 'none';
+            document.getElementById('error-div').style.display = 'block';
+
+            statusEl.className = "message error";
+            statusEl.innerText = msg;
+        }
+
+        function showSuccess(msg) {
+            statusEl.className = "message success";
+            statusEl.innerText = msg;
+        }
+
+        // --- FETCH API PARA FIREBASE ---
+
+        // 1. Redefinir Senha
+        async function handleResetPassword() {
+            const pwdInput = document.getElementById('new-password').value;
+            const btn = document.getElementById('btn-reset');
+
+            if (pwdInput.length < 6) {
+                statusEl.className = "message error";
+                statusEl.innerText = "A senha deve ter no mínimo 6 caracteres!";
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<div class="loader"></div>';
+            statusEl.innerText = "";
+
+            try {
+                const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:resetPassword?key=${FIREBASE_API_KEY}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        oobCode: actionCode,
+                        newPassword: pwdInput
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error.message || "Erro desconhecido");
+                }
+
+                // SUCESSO!
+                document.getElementById('new-password').style.display = 'none';
+                btn.style.display = 'none';
+                subtitleEl.innerText = "";
+
+                document.querySelector('#reset-pwd-div h3').innerText = "SENHA ALTERADA! ✅";
+                document.querySelector('#reset-pwd-div h3').style.color = "var(--success)";
+
+                showSuccess("Tudo certo tripulante! Você já pode fechar esta página e entrar no aplicativo com a nova senha.");
+
+            } catch (error) {
+                btn.disabled = false;
+                btn.innerText = "TENTAR NOVAMENTE";
+                statusEl.className = "message error";
+
+                if (error.message.includes("INVALID_OOB_CODE")) {
+                    showError("Este link já foi usado ou expirou. Solicite um novo pelo app.");
+                } else {
+                    statusEl.innerText = "Erro: " + error.message;
+                }
+            }
+        }
+
+        // 2. Verificar Email
+        async function handleVerifyEmail(code) {
+            try {
+                const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:update?key=${FIREBASE_API_KEY}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        oobCode: code
+                    })
+                });
+
+                const data = await response.json();
+                document.getElementById('verify-loader').style.display = 'none';
+
+                if (!response.ok) {
+                    throw new Error(data.error.message || "Erro desconhecido");
+                }
+
+                // SUCESSO!
+                document.getElementById('verify-text').innerText = "VERIFICADO! ✅";
+                document.getElementById('verify-text').style.color = "var(--success)";
+                document.getElementById('btn-home').style.display = 'inline-block';
+                subtitleEl.innerText = "";
+                showSuccess("Email confirmado com sucesso! Sua conta está 100% segura. Pode voltar ao jogo 🚀");
+
+            } catch (error) {
+                document.getElementById('verify-loader').style.display = 'none';
+                if (error.message.includes("INVALID_OOB_CODE")) {
+                    showError("Este link de verificação já foi usado ou expirou.");
+                } else {
+                    showError("Erro: " + error.message);
+                }
+            }
+        }
+    </script>
+</body>
+
+</html>
